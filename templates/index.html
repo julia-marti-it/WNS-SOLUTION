@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculador de Costos de Recetas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        
+        select, input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .resultado {
+            margin-top: 40px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .resultado.visible {
+            display: block;
+        }
+        
+        .resultado h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .precio-principal {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .precio-item {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .precio-item label {
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .precio-item .valor {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .cotizacion {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .detalle-ingredientes {
+            background: white;
+            border-radius: 5px;
+            padding: 15px;
+        }
+        
+        .detalle-ingredientes h3 {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .ingrediente {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        .ingrediente:last-child {
+            border-bottom: none;
+        }
+        
+        .ingrediente-nombre {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .ingrediente-detalles {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .ingrediente-costo {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .error {
+            background: #fee;
+            border-left-color: #e66;
+            color: #c33;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .error.visible {
+            display: block;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #999;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .loading.visible {
+            display: block;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍽️ Calculador de Costos de Recetas</h1>
+        
+        <form id="formulario">
+            <div class="form-group">
+                <label for="plato">Seleccionar Plato:</label>
+                <select id="plato" required>
+                    <option value="">-- Elige un plato --</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="fecha">Seleccionar Fecha (últimos 30 días):</label>
+                <input type="date" id="fecha" required>
+            </div>
+            
+            <button type="submit">Calcular Costo</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Calculando...</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="resultado" id="resultado">
+            <h2 id="resultado-plato"></h2>
+            
+            <div class="precio-principal">
+                <div class="precio-item">
+                    <label>Costo Total</label>
+                    <div class="valor">$<span id="costo-ars"></span></div>
+                </div>
+                <div class="precio-item">
+                    <label>Total USD</label>
+                    <div class="valor">USD <span id="costo-usd"></span></div>
+                </div>
+            </div>
+            
+            <div class="cotizacion">
+                Cotización: 1 USD = $<span id="cotizacion"></span> ARS
+            </div>
+            
+            <div class="detalle-ingredientes">
+                <h3>📋 Desglose de Ingredientes</h3>
+                <div id="detalle-ingredientes"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const formulario = document.getElementById('formulario');
+        const selectPlato = document.getElementById('plato');
+        const inputFecha = document.getElementById('fecha');
+        const loadingEl = document.getElementById('loading');
+        const errorEl = document.getElementById('error');
+        const resultadoEl = document.getElementById('resultado');
+        
+        // Establecer fecha máxima a hoy
+        const hoy = new Date();
+        inputFecha.max = hoy.toISOString().split('T')[0];
+        
+        // Establecer fecha mínima a 30 días atrás
+        const hace30dias = new Date(hoy);
+        hace30dias.setDate(hace30dias.getDate() - 30);
+        inputFecha.min = hace30dias.toISOString().split('T')[0];
+        
+        // Cargar listado de platos
+        async function cargarPlatos() {
+            try {
+                const respuesta = await fetch('/api/platos');
+                const datos = await respuesta.json();
+                
+                datos.platos.forEach(plato => {
+                    const option = document.createElement('option');
+                    option.value = plato;
+                    option.textContent = plato;
+                    selectPlato.appendChild(option);
+                });
+            } catch (error) {
+                mostrarError('Error al cargar los platos');
+            }
+        }
+        
+        // Mostrar error
+        function mostrarError(mensaje) {
+            errorEl.textContent = mensaje;
+            errorEl.classList.add('visible');
+            resultadoEl.classList.remove('visible');
+            loadingEl.classList.remove('visible');
+        }
+        
+        // Enviar formulario
+        formulario.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const plato = selectPlato.value;
+            const fecha = inputFecha.value;
+            
+            if (!plato || !fecha) {
+                mostrarError('Por favor completa todos los campos');
+                return;
+            }
+            
+            errorEl.classList.remove('visible');
+            loadingEl.classList.add('visible');
+            resultadoEl.classList.remove('visible');
+            
+            try {
+                const respuesta = await fetch('/api/calcular', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ plato, fecha })
+                });
+                
+                const datos = await respuesta.json();
+                
+                if (datos.error) {
+                    mostrarError(datos.error);
+                } else {
+                    mostrarResultado(datos);
+                }
+                
+            } catch (error) {
+                mostrarError('Error en la comunicación con el servidor');
+            }
+        });
+        
+        // Mostrar resultado
+        function mostrarResultado(datos) {
+            document.getElementById('resultado-plato').textContent = datos.plato;
+            document.getElementById('costo-ars').textContent = datos.costo_ars.toLocaleString('es-AR');
+            document.getElementById('costo-usd').textContent = datos.costo_usd.toLocaleString('es-AR');
+            document.getElementById('cotizacion').textContent = datos.cotizacion_usd.toLocaleString('es-AR');
+            
+            // Mostrar detalles de ingredientes
+            const detalleHTML = Object.entries(datos.detalle).map(([ingrediente, info]) => `
+                <div class="ingrediente">
+                    <div class="ingrediente-nombre">• ${ingrediente}</div>
+                    <div class="ingrediente-detalles">
+                        Solicitados: ${info.gramos_solicitados}g | 
+                        A comprar: ${info.gramos_a_comprar}g | 
+                        Precio: $${info.precio_por_kg}/kg
+                    </div>
+                    <div class="ingrediente-costo">
+                        Subtotal: $${info.costo_ars.toLocaleString('es-AR')}
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('detalle-ingredientes').innerHTML = detalleHTML;
+            
+            loadingEl.classList.remove('visible');
+            resultadoEl.classList.add('visible');
+        }
+        
+        // Cargar platos al iniciar
+        cargarPlatos();
+    </script>
+</body>
+</html>
